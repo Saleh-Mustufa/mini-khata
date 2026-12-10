@@ -1,8 +1,68 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Mini Khata</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Khata</title>
+  <style>
+    body { font: 16px Arial, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 14px; color: #222; }
+    h1 { margin-bottom: 4px; }
+    section { border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+    h2 { font-size: 18px; margin-top: 0; }
+    label { display: block; margin: 8px 0; }
+    input { font: inherit; padding: 6px; margin-left: 6px; }
+    input[type="text"] { width: 190px; }
+    button { font: inherit; padding: 7px 14px; cursor: pointer; }
+    #message { min-height: 24px; padding: 10px 12px; border-radius: 5px; }
+    #message.success { background: #dff3e6; }
+    #message.error { background: #fbe0dc; }
+    .customer { padding: 8px 0; border-bottom: 1px solid #eee; }
+    .balance { float: right; font-weight: bold; }
+  </style>
+</head>
 <body>
   <h1>Mini Khata</h1>
-  <p>Not built yet. Write the specs first.</p>
+  <p>Who owes you how much — in rupees.</p>
+
+  <!-- R6: one shared message area for errors and success confirmations. -->
+  <p id="message" role="status" aria-live="polite"></p>
+
+  <section>
+    <h2>Add customer</h2>
+    <form id="customer-form">
+      <label>Name <input id="customer-name" type="text" required></label>
+      <label>Phone <input id="customer-phone" type="text" required placeholder="03001234567 or +923001234567"></label>
+      <label>Udhaar limit (Rs) <input id="customer-limit" type="number" min="1" step="1" required></label>
+      <button type="submit">Add customer</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Add udhaar</h2>
+    <form id="udhaar-form">
+      <label>Phone <input id="udhaar-phone" type="text" required></label>
+      <label>Amount (Rs) <input id="udhaar-amount" type="number" min="1" step="1" required></label>
+      <label>Date <input id="udhaar-date" type="date" required></label>
+      <button type="submit">Add udhaar</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Receive payment</h2>
+    <form id="payment-form">
+      <label>Phone <input id="payment-phone" type="text" required></label>
+      <label>Amount (Rs) <input id="payment-amount" type="number" min="1" step="1" required></label>
+      <label>Date <input id="payment-date" type="date" required></label>
+      <button type="submit">Add payment</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Customers and balances</h2>
+    <div id="customer-list"></div>
+  </section>
+
+  <script src="logic.js"></script>
+  <script src="ui.js"></script>
 </body>
 </html>
