@@ -25,6 +25,8 @@
 
 ## My rules (add 3 to 5 of your own)
 Write rules about HOW AI should work, not new features.
--
--
--
+- Ask before guessing: if a rule or value is missing or unclear, stop and ask. Never invent behavior or a new rule number.
+- Explain first, then act: say what you will change and why before editing; write no app code while the docs are still being prepared.
+- One task per turn: do only the single current task, then stop and report so the user can check it before the next one.
+- Keep the tests untouched: never edit test-tool.js, tests.html or T1 to T8 in tests.js. Add new tests only at the bottom, and only after approval.
+- Docs before code: when a rule changes, update spec.md, plan.md and tasks.md first, then touch the code.
