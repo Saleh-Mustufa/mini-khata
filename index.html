@@ -5,27 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini Khata</title>
   <style>
-    body { font: 16px Arial, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 14px; color: #222; }
-    h1 { margin-bottom: 4px; }
-    section { border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
-    h2 { font-size: 18px; margin-top: 0; }
-    label { display: block; margin: 8px 0; }
-    input { font: inherit; padding: 6px; margin-left: 6px; }
-    input[type="text"] { width: 190px; }
-    button { font: inherit; padding: 7px 14px; cursor: pointer; }
-    #message { min-height: 24px; padding: 10px 12px; border-radius: 5px; }
-    #message.success { background: #dff3e6; }
-    #message.error { background: #fbe0dc; }
-    .customer { padding: 8px 0; border-bottom: 1px solid #eee; }
-    .balance { float: right; font-weight: bold; }
+    :root {
+      --ink: #222;
+      --muted: #666;
+      --line: #e2e2e2;
+      --ok: #dff3e6;
+      --bad: #fbe0dc;
+      --accent: #0b6b4f;
+    }
+    * { box-sizing: border-box; }
+    body { font: 16px/1.5 Arial, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; color: var(--ink); }
+    h1 { font-size: 26px; margin: 0 0 2px; }
+    .tagline { color: var(--muted); margin: 0 0 10px; }
+    [hidden] { display: none !important; }
+
+    /* R6: one shared message area, kept in view while the page scrolls. */
+    #message {
+      position: sticky; top: 0; z-index: 10;
+      min-height: 24px; margin: 10px 0; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 6px; background: #f5f5f5;
+    }
+    #message.success { background: var(--ok); border-color: #b7e1c6; }
+    #message.error { background: var(--bad); border-color: #f2b8ad; }
+
+    section { border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 14px 0; background: #fff; }
+    h2 { font-size: 18px; margin: 0 0 10px; }
+    form label { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-size: 14px; font-weight: bold; }
+    input { font: inherit; padding: 10px; border: 1px solid #ccc; border-radius: 6px; width: 100%; max-width: 320px; }
+    input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+    button { font: inherit; padding: 10px 16px; min-height: 44px; border-radius: 6px; border: 1px solid var(--accent); cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; }
+    button.primary:hover { background: #08523d; }
+    button:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+    .customer {
+      display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 4px; text-align: left; background: none; color: inherit;
+      border: none; border-bottom: 1px solid #eee; min-height: 44px;
+    }
+    .customer:hover { background: #fafafa; }
+    .customer.selected { background: #f0f7f4; }
+    .customer-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .phone, .limit { color: var(--muted); font-size: 13px; }
+    .balance { font-weight: bold; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .balance.positive { color: #a15c00; }
+    .balance.zero { color: var(--muted); }
+    .near-limit { display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 10px; background: #fff2cc; color: #7a5b00; font-size: 12px; }
+    .empty { color: var(--muted); font-style: italic; }
+
+    .history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .entry-head, .entry { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 8px; align-items: baseline; }
+    .entry-head { padding: 0 4px 6px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .entry { padding: 8px 4px; border-bottom: 1px solid #eee; }
+    .entry .date { color: var(--muted); font-size: 13px; }
+    .entry .type { font-weight: bold; }
+    .entry .type.udhaar { color: #a15c00; }
+    .entry .type.payment { color: var(--accent); }
+    .amount, .running { text-align: right; font-variant-numeric: tabular-nums; }
+    .history-actions { margin-top: 12px; }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      input { max-width: none; }
+      .customer { align-items: flex-start; }
+      .entry-head { display: none; }
+      .entry { grid-template-columns: 1fr 1fr; }
+      .entry .date, .entry .running { grid-column: 1 / -1; }
+      .entry .running { text-align: left; }
+    }
   </style>
 </head>
 <body>
   <h1>Mini Khata</h1>
-  <p>Who owes you how much — in rupees.</p>
+  <p class="tagline">Who owes you how much — in rupees.</p>
 
   <!-- R6: one shared message area for errors and success confirmations. -->
   <p id="message" role="status" aria-live="polite"></p>
+
+  <!-- R1: existing customers are offered on the udhaar and payment forms. -->
+  <datalist id="customer-phones"></datalist>
 
   <section>
     <h2>Add customer</h2>
@@ -33,33 +91,47 @@
       <label>Name <input id="customer-name" type="text" required></label>
       <label>Phone <input id="customer-phone" type="text" required placeholder="03001234567 or +923001234567"></label>
       <label>Udhaar limit (Rs) <input id="customer-limit" type="number" min="1" step="1" required></label>
-      <button type="submit">Add customer</button>
+      <button class="primary" type="submit">Add customer</button>
     </form>
   </section>
 
   <section>
     <h2>Add udhaar</h2>
     <form id="udhaar-form">
-      <label>Phone <input id="udhaar-phone" type="text" required></label>
+      <label>Phone <input id="udhaar-phone" type="text" list="customer-phones" required placeholder="03001234567 or +923001234567"></label>
       <label>Amount (Rs) <input id="udhaar-amount" type="number" min="1" step="1" required></label>
       <label>Date <input id="udhaar-date" type="date" required></label>
-      <button type="submit">Add udhaar</button>
+      <button class="primary" type="submit">Add udhaar</button>
     </form>
   </section>
 
   <section>
     <h2>Receive payment</h2>
     <form id="payment-form">
-      <label>Phone <input id="payment-phone" type="text" required></label>
+      <label>Phone <input id="payment-phone" type="text" list="customer-phones" required placeholder="03001234567 or +923001234567"></label>
       <label>Amount (Rs) <input id="payment-amount" type="number" min="1" step="1" required></label>
       <label>Date <input id="payment-date" type="date" required></label>
-      <button type="submit">Add payment</button>
+      <button class="primary" type="submit">Add payment</button>
     </form>
   </section>
 
   <section>
     <h2>Customers and balances</h2>
+    <p class="tagline">Tap a customer to see their khata.</p>
     <div id="customer-list"></div>
+  </section>
+
+  <!-- R8: read-only history for one customer. -->
+  <section id="history-section" aria-labelledby="history-title" hidden>
+    <div class="history-head">
+      <h2 id="history-title">Khata history</h2>
+      <button type="button" id="history-close">Close</button>
+    </div>
+    <p id="history-subtitle" class="tagline"></p>
+    <div class="entry-head" aria-hidden="true">
+      <span>Date</span><span>Entry</span><span class="amount">Amount</span><span class="running">Balance</span>
+    </div>
+    <div id="history-list"></div>
   </section>
 
   <script src="logic.js"></script>

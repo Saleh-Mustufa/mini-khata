@@ -102,6 +102,18 @@ function createKhata(savedData) {
     return customer ? balanceOf(customer) : 0;
   }
 
+  // R3, R8: read-only history with a running balance derived from the entries.
+  function getHistory(phone) {
+    const customer = findCustomer(phone);
+    if (!customer) return [];
+    let balance = 0;
+    return customer.entries.map(function (entry) {
+      if (entry.type === "udhaar") balance += entry.amount;
+      else if (entry.type === "payment") balance -= entry.amount;
+      return { type: entry.type, amount: entry.amount, date: entry.date, balance: balance };
+    });
+  }
+
   // R7: returns the data to save. A fresh copy is returned each time.
   function getData() {
     return {
@@ -118,5 +130,5 @@ function createKhata(savedData) {
     };
   }
 
-  return { addCustomer, addUdhaar, addPayment, getBalance, getData };
+  return { addCustomer, addUdhaar, addPayment, getBalance, getData, getHistory };
 }
